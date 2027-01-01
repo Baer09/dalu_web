@@ -1,5 +1,6 @@
 from django.db import models
 from django.db.models import F, Q
+from django.core.validators import MaxValueValidator,MinValueValidator
 
 class Marca(models.Model):
     siglas = models.CharField(max_length=10, unique=True, null=True, blank=True)
@@ -73,3 +74,34 @@ class Producto(models.Model):
     def __str__(self):
         return self.nombre
 
+
+class ImagenProducto(models.Model):
+    producto = models.ForeignKey(
+        Producto,
+        verbose_name="product",
+        on_delete=models.CASCADE,
+        related_name="imagenes",
+    )
+    num_imagen = models.PositiveSmallIntegerField(
+        "photo number",
+        validators=[MinValueValidator(1), MaxValueValidator(5)],
+    )
+    imagen = models.ImageField("photo", upload_to="productos/")
+    creado = models.DateField("created", auto_now_add=True)
+
+    class Meta:
+        ordering = ["num_imagen"]
+        verbose_name = "product photo"
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(num_imagen__gte=1) & Q(num_imagen__lte=5),
+                name="imagen_num_entre_1_y_5",
+            ),
+            models.UniqueConstraint(
+                fields=["producto", "num_imagen"],
+                name="imagen_num_unico_por_producto",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.producto} - photo {self.num_imagen}"
